@@ -13,13 +13,16 @@ public class Cli {
         while (true) {
             System.out.print("\nmatchbook> ");
             if (!in.hasNextLine()) break;
-            String[] p = in.nextLine().trim().toLowerCase().split("\\s+");
+            String line = in.nextLine().trim().toLowerCase();
+            String[] p = line.split("\\s+");
             try {
                 switch (p[0]) {
                     case "refresh" -> refresh();
                     case "depth" -> depth(p.length > 1 ? Integer.parseInt(p[1]) : 5);
                     case "quote" -> quote(p);
                     case "advise" -> advise(p);
+                    case "explain" -> explain(parseSide(p[1]), MarketData.toSats(p[2]));
+                    case "ask" -> ask(line.substring(3).trim());
                     case "help" -> help();
                     case "quit", "exit" -> { return; }
                     case "" -> { }
@@ -111,8 +114,43 @@ public class Cli {
     // advise buy 5 / advise sell 1.5
     static void advise(String[] p) {
         if (book == null) { System.out.println("no data yet, try refresh"); return; }
-        Side side = parseSide(p[1]);
-        System.out.println(Advisor.advise(book, side, MarketData.toSats(p[2])));
+        System.out.println(Advisor.advise(book, parseSide(p[1]), MarketData.toSats(p[2])));
+    }
+
+    // advisor report + the ai explaining it in plain english
+    static void explain(Side side, long size) {
+        if (book == null) { System.out.println("no data yet, try refresh"); return; }
+        String report = Advisor.advise(book, side, size);
+        System.out.println(report);
+        System.out.println("\n  thinking...");
+        try {
+            System.out.println(wrap(Ai.explain(report)));
+        } catch (Exception e) {
+            System.out.println("  AI isn't available, is Ollama running? (" + e.getClass().getSimpleName() + ")");
+        }
+    }
+
+    // ask how much would it cost to buy 3 bitcoin
+    static void ask(String question) {
+        if (question.isEmpty()) { System.out.println("ask something like: ask how much to buy 2 btc"); return; }
+        try {
+            String cmd = Ai.toCommand(question);
+            if (cmd == null) {
+                System.out.println("  couldn't turn that into an order, try: ask how much to buy 2 btc");
+                return;
+            }
+            String[] p = cmd.split(" ");
+            long size = MarketData.toSats(p[2]);
+            // don't trust the ai blindly, sanity check the size
+            if (size <= 0 || size > 1000 * SATS) {
+                System.out.println("  that size doesn't look right (" + p[2] + " BTC)");
+                return;
+            }
+            System.out.println("  -> " + cmd);
+            explain(parseSide(p[1]), size);
+        } catch (Exception e) {
+            System.out.println("  AI isn't available, is Ollama running? (" + e.getClass().getSimpleName() + ")");
+        }
     }
 
     // "buy" or "sell" to a Side, anything else counts as bad input
@@ -124,6 +162,21 @@ public class Cli {
         };
     }
 
+    // break long ai answers into lines so they're readable in the terminal
+    static String wrap(String text) {
+        StringBuilder out = new StringBuilder("  ");
+        int col = 2;
+        for (String word : text.split("\\s+")) {
+            if (col + word.length() > 90) {
+                out.append("\n  ");
+                col = 2;
+            }
+            out.append(word).append(' ');
+            col += word.length() + 1;
+        }
+        return out.toString();
+    }
+
     static void help() {
         System.out.println("  refresh                        pull a new snapshot from coinbase");
         System.out.println("  depth 10                       top 10 levels each side");
@@ -131,6 +184,8 @@ public class Cli {
         System.out.println("  quote sell 0.5                 what a 0.5 BTC market sell gets you");
         System.out.println("  quote limit buy 1 45540.10     what fills now and what would rest");
         System.out.println("  advise buy 5                   compare ways to place the order");
+        System.out.println("  explain buy 5                  advisor + AI explanation (needs Ollama)");
+        System.out.println("  ask <question>                 ask in plain english (needs Ollama)");
         System.out.println("  quit");
     }
 
