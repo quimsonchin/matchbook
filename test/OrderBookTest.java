@@ -121,4 +121,49 @@ public class OrderBookTest {
     void cancelUnknownIdReturnsFalse() {
         assertFalse(book.cancel(99));
     }
+        @Test
+    void quoteDoesntChangeTheBook() {
+        // quoting twice should give the same answer and leave the best ask alone
+        book.addLimit(new Order(1, Side.SELL, 10050, 30));
+        book.addLimit(new Order(2, Side.SELL, 10100, 50));
+        List<Trade> first = book.quote(Side.BUY, 50, null);
+        List<Trade> second = book.quote(Side.BUY, 50, null);
+        assertEquals(first, second);
+        assertEquals(10050L, book.bestAsk());
+    }
+
+    @Test
+    void quoteMatchesARealMarketOrder() {
+        // the what-if should fill the same prices and sizes as actually doing it
+        book.addLimit(new Order(1, Side.SELL, 10050, 30));
+        book.addLimit(new Order(2, Side.SELL, 10100, 50));
+        List<Trade> quoted = book.quote(Side.BUY, 50, null);
+        List<Trade> real = book.addMarket(new Order(3, Side.BUY, 0, 50));
+        assertEquals(quoted.size(), real.size());
+        for (int i = 0; i < real.size(); i++) {
+            assertEquals(real.get(i).price(), quoted.get(i).price());
+            assertEquals(real.get(i).qty(), quoted.get(i).qty());
+        }
+    }
+
+    @Test
+    void limitQuoteStopsAtItsPrice() {
+        // limit 10050 should only take the 30 at 10050, not the 10100 level
+        book.addLimit(new Order(1, Side.SELL, 10050, 30));
+        book.addLimit(new Order(2, Side.SELL, 10100, 50));
+        List<Trade> fills = book.quote(Side.BUY, 50, 10050L);
+        assertEquals(1, fills.size());
+        assertEquals(30, fills.get(0).qty());
+    }
+
+    @Test
+    void depthAddsUpEachPriceLevel() {
+        // two asks at 10050 should show as one level with 50 total
+        book.addLimit(new Order(1, Side.SELL, 10050, 30));
+        book.addLimit(new Order(2, Side.SELL, 10050, 20));
+        book.addLimit(new Order(3, Side.SELL, 10100, 50));
+        List<long[]> levels = book.depth(Side.SELL, 5);
+        assertEquals(2, levels.size());
+        assertArrayEquals(new long[] { 10050, 50 }, levels.get(0));
+    }
 }

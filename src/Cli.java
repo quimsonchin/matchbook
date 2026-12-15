@@ -125,8 +125,8 @@ public class Cli {
         return String.format("%,.2f", cents / 100.0);
     }
 
-    // sats to a btc string
+    // sats to a btc string, 8 decimals since that's as small as btc goes
     static String btc(long sats) {
-        return String.format("%.4f", sats / (double) SATS);
+        return String.format("%.8f", sats / (double) SATS);
     }
 }
