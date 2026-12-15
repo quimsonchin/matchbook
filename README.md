@@ -65,9 +65,3 @@ Then compile and run:
 javac -d out -cp lib\junit.jar (Get-ChildItem src\*.java, test\*.java).FullName
 java -jar lib\junit.jar execute --class-path out --scan-class-path
 ```
-
-## Next up
-
-- [ ] JUnit tests
-- [ ] Benchmark to see how many orders per second it can handle
-- [ ] Show the full depth of the book, not just the best prices
