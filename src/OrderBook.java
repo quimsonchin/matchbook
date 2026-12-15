@@ -35,6 +35,44 @@ public class OrderBook {
         return true;
     }
 
+    // what-if: same walk as match() but read-only, the book doesn't change
+    // limit = null means a market order, otherwise stop once the price doesn't cross
+    public List<Trade> quote(Side side, long qty, Long limit) {
+        List<Trade> fills = new ArrayList<>();
+        TreeMap<Long, ArrayDeque<Order>> other = (side == Side.BUY) ? asks : bids;
+        long left = qty;
+
+        for (Map.Entry<Long, ArrayDeque<Order>> level : other.entrySet()) {
+            long price = level.getKey();
+            if (limit != null) {
+                boolean crosses = (side == Side.BUY) ? price <= limit : price >= limit;
+                if (!crosses) break;
+            }
+            // oldest first at each level, same as real matching
+            for (Order resting : level.getValue()) {
+                long fill = Math.min(left, resting.qty);
+                // id 0 = "you", since this order isn't real
+                fills.add((side == Side.BUY) ? new Trade(0, resting.id, price, fill)
+                                             : new Trade(resting.id, 0, price, fill));
+                left -= fill;
+                if (left == 0) return fills;
+            }
+        }
+        return fills; // ran out of liquidity (or limit stopped it) before filling everything
+    }
+
+    // top n price levels on one side, as {price, total qty at that price}
+    public List<long[]> depth(Side side, int n) {
+        List<long[]> levels = new ArrayList<>();
+        for (Map.Entry<Long, ArrayDeque<Order>> level : sideOf(side).entrySet()) {
+            if (levels.size() == n) break;
+            long total = 0;
+            for (Order o : level.getValue()) total += o.qty;
+            levels.add(new long[] { level.getKey(), total });
+        }
+        return levels;
+    }
+
     private List<Trade> match(Order o, boolean market) {
         List<Trade> trades = new ArrayList<>();
         // a buy hits the asks, a sell hits the bids

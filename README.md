@@ -17,6 +17,22 @@ Each side of the book (buyers and sellers) is a TreeMap that keeps prices sorted
 
 When a trade happens, it goes through at the price of the order that was already waiting.
 
+## Search (pre-trade quotes)
+
+`Cli` is an interactive tool over the live BTC-USD book. It simulates orders without changing the book, so you can see what a trade would cost before placing it.
+
+```
+java -cp out Cli
+```
+
+```
+refresh                       pull a new snapshot from coinbase
+depth 10                      top 10 levels each side
+quote buy 2                   cost and slippage of a 2 BTC market buy
+quote sell 0.5                what a 0.5 BTC market sell gets
+quote limit buy 1 45540.10    what fills now and what would rest
+```
+
 ## Running it
 
 You need Java 16 or newer.
