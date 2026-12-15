@@ -71,6 +71,15 @@ public class OrderBook {
         return (s == Side.BUY) ? bids : asks;
     }
 
+    // best bid/ask as numbers, null if that side is empty (mostly for tests)
+    public Long bestBid() {
+        return bids.isEmpty() ? null : bids.firstKey();
+    }
+
+    public Long bestAsk() {
+        return asks.isEmpty() ? null : asks.firstKey();
+    }
+
     // top of book, just the best bid and best ask
     public String top() {
         String bid = bids.isEmpty() ? "-" : bids.firstKey().toString();

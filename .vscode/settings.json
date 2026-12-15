@@ -1,0 +1,6 @@
+{
+  // tell the java extension where the code and tests live
+  "java.project.sourcePaths": ["src", "test"],
+  // and where the junit jar is
+  "java.project.referencedLibraries": ["lib/**/*.jar"]
+}

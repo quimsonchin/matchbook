@@ -33,6 +33,23 @@ javac -d out (Get-ChildItem src\*.java).FullName
 java -cp out Main
 ```
 
+## Tests
+
+12 JUnit 5 tests cover price priority, time priority, partial fills, market orders and cancels.
+
+Download the JUnit jar into `lib/` first:
+
+```
+Invoke-WebRequest "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.11.4/junit-platform-console-standalone-1.11.4.jar" -OutFile lib\junit.jar
+```
+
+Then compile and run:
+
+```
+javac -d out -cp lib\junit.jar (Get-ChildItem src\*.java, test\*.java).FullName
+java -jar lib\junit.jar execute --class-path out --scan-class-path
+```
+
 ## Next up
 
 - [ ] JUnit tests
