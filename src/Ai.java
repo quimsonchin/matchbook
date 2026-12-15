@@ -13,17 +13,11 @@ public class Ai {
     static final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     // the ai only explains, the numbers always come from the advisor
-    // spelling out what each line means stops it from mixing them up
     static final String EXPLAIN_PROMPT =
-        "You explain a report from a BTC-USD order execution tool to a beginner. Here is what each line means: "
-        + "'market now' = if the whole order is sent as a market order right now, 'avg' is the AVERAGE FILL PRICE "
-        + "(not the market price) and 'slippage' is the extra cost compared to filling everything at the best price. "
-        + "'passive' = placing a limit order at the best price on your own side; it has NO slippage, "
-        + "but it only fills if someone trades against it, so it might not fill. "
-        + "'within 0.5 bp' = the largest size that can be traded right now while keeping slippage under 0.5 basis points, "
-        + "not the size of the user's order. "
-        + "'book' = the spread and how much size sits in the top 5 levels on each side. "
-        + "'->' is the tool's recommendation. "
+        "You explain a report from a BTC-USD order execution tool to a beginner. "
+        + "Use the report's exact wording for each number: say 'average fill price', never 'market price'. "
+        + "A passive limit order has no slippage but might not fill. "
+        + "The max size under the slippage budget is NOT the user's order size, always say it's the budget limit. "
         + "Rules: only use numbers that appear in the report. Never predict prices or say whether the order book "
         + "will refill. Never say if buying or selling bitcoin is a good idea. "
         + "Answer in 3 to 4 short sentences, plain English, no markdown.";

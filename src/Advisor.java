@@ -33,14 +33,15 @@ public class Advisor {
         long hitSide = topQty(book, buy ? Side.SELL : Side.BUY, 5);
         long otherSide = topQty(book, side, 5);
 
+        // labels spelled out so nobody (human or ai) mixes them up
         StringBuilder out = new StringBuilder();
-        out.append(String.format("  market now:  avg $%s | slippage $%s (%.2f bp)%n",
-                dollars(avg), dollars(slipTotal), slipBps));
+        out.append(String.format("  market order now: avg fill price $%s (best %s $%s) | slippage $%s (%.2f bp)%n",
+                dollars(avg), buy ? "ask" : "bid", dollars(best), dollars(slipTotal), slipBps));
         if (filled < size) out.append("  only " + btc(filled) + " BTC available on the book\n");
-        out.append("  passive:     limit " + (buy ? "buy" : "sell") + " @ $" + dollars(passive)
+        out.append("  passive limit order: " + (buy ? "buy" : "sell") + " @ $" + dollars(passive)
                 + " (best " + (buy ? "bid" : "ask") + "), no slippage but may not fill\n");
-        out.append(String.format("  within %.1f bp you can %s ~%s BTC right now%n",
-                BUDGET_BPS, buy ? "buy" : "sell", btc(maxOk)));
+        out.append(String.format("  max size with slippage under %.1f bp: %s BTC (your order: %s BTC)%n",
+                BUDGET_BPS, btc(maxOk), btc(size)));
         out.append(String.format("  book: spread $%s, top 5 %s levels hold %s BTC vs %s BTC on the %s%n",
                 dollars(ask - bid), buy ? "ask" : "bid", btc(hitSide), btc(otherSide), buy ? "bids" : "asks"));
 
@@ -49,16 +50,16 @@ public class Advisor {
         if (filled < size) {
             rec = "the book can't fill this size right now, trade less or use a limit order";
         } else if (slipBps <= BUDGET_BPS) {
-            rec = "market order is cheap here, fine to take it now";
+            rec = "slippage is under the budget, a market order is fine right now";
         } else if (maxOk > 0) {
-            rec = String.format("market costs %.2f bp, %s ~%s BTC now and work the rest with a limit order, or wait for the %s to refill",
+            rec = String.format("slippage is %.2f bp (over budget), %s %s BTC now and work the rest with a limit order, or wait for the %s to refill",
                     slipBps, buy ? "buy" : "sell", btc(maxOk), buy ? "asks" : "bids");
         } else {
             rec = "even small sizes cost more than the budget, use a limit order";
         }
-        out.append("  -> " + rec);
+        out.append("  recommendation: " + rec);
         if (hitSide < otherSide / 2) {
-            out.append("\n     note: the side you're trading into is a lot thinner than the other side");
+            out.append("\n  note: the side you're trading into is a lot thinner than the other side");
         }
         return out.toString();
     }
