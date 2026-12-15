@@ -19,6 +19,7 @@ public class Cli {
                     case "refresh" -> refresh();
                     case "depth" -> depth(p.length > 1 ? Integer.parseInt(p[1]) : 5);
                     case "quote" -> quote(p);
+                    case "advise" -> advise(p);
                     case "help" -> help();
                     case "quit", "exit" -> { return; }
                     case "" -> { }
@@ -65,11 +66,7 @@ public class Cli {
         if (book == null) { System.out.println("no data yet, try refresh"); return; }
         boolean limit = p[1].equals("limit");
         int i = limit ? 2 : 1;
-        Side side = switch (p[i]) {
-            case "buy" -> Side.BUY;
-            case "sell" -> Side.SELL;
-            default -> throw new IllegalArgumentException();
-        };
+        Side side = parseSide(p[i]);
         long size = MarketData.toSats(p[i + 1]);
         Long price = limit ? MarketData.toCents(p[i + 2]) : null;
         boolean buy = side == Side.BUY;
@@ -111,12 +108,29 @@ public class Cli {
         }
     }
 
+    // advise buy 5 / advise sell 1.5
+    static void advise(String[] p) {
+        if (book == null) { System.out.println("no data yet, try refresh"); return; }
+        Side side = parseSide(p[1]);
+        System.out.println(Advisor.advise(book, side, MarketData.toSats(p[2])));
+    }
+
+    // "buy" or "sell" to a Side, anything else counts as bad input
+    static Side parseSide(String s) {
+        return switch (s) {
+            case "buy" -> Side.BUY;
+            case "sell" -> Side.SELL;
+            default -> throw new IllegalArgumentException();
+        };
+    }
+
     static void help() {
         System.out.println("  refresh                        pull a new snapshot from coinbase");
         System.out.println("  depth 10                       top 10 levels each side");
         System.out.println("  quote buy 2                    cost of a 2 BTC market buy right now");
         System.out.println("  quote sell 0.5                 what a 0.5 BTC market sell gets you");
         System.out.println("  quote limit buy 1 45540.10     what fills now and what would rest");
+        System.out.println("  advise buy 5                   compare ways to place the order");
         System.out.println("  quit");
     }
 
