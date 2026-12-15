@@ -1,32 +1,40 @@
 # matchbook
 
-A limit order book and matching engine written in Java, built to learn how exchanges match buy and sell orders.
+I wanted to understand how a stock exchange actually matches buyers and sellers, so I built my own order book in Java.
 
-## Features
+## What it does
 
-- Limit orders that match at the best available price and rest in the book if not fully filled
-- Market orders that fill against whatever liquidity is available
-- Cancel resting orders by id
-- Price-time priority: best price first, then oldest order first at each price
-- Prices stored as integer cents to avoid floating point rounding
+- Limit orders: buy or sell at a set price. If nothing matches, the order waits in the book.
+- Market orders: buy or sell right away at whatever price is available.
+- Cancel an order that's still waiting.
+- Best price gets filled first. If two orders have the same price, the one that came in first wins.
+
+Prices are stored in cents (so $100.50 is 10050) to avoid decimal rounding problems.
 
 ## How it works
 
-Each side of the book is a sorted map of price levels. Bids are sorted high to low and asks low to high, so the best price is always the first key. Each price level holds a FIFO queue of orders, and a hash map keeps every resting order by id so cancels are fast. Trades always execute at the resting order's price.
+Each side of the book (buyers and sellers) is a TreeMap that keeps prices sorted, so the best price is always at the top. Every price has a queue of orders in the order they arrived. There's also a HashMap of order ids so cancelling doesn't have to search the whole book.
 
-## Run it
+When a trade happens, it goes through at the price of the order that was already waiting.
 
-Requires Java 16 or newer.
+## Running it
+
+You need Java 16 or newer.
 
 ```
 javac -d out src/*.java
 java -cp out Main
 ```
 
-On Windows PowerShell use `javac -d out (Get-ChildItem src\*.java).FullName` instead.
+On Windows PowerShell:
 
-## Roadmap
+```
+javac -d out (Get-ChildItem src\*.java).FullName
+java -cp out Main
+```
 
-- [ ] JUnit tests for matching, partial fills and cancels
-- [ ] Throughput benchmark (orders per second)
-- [ ] Order book depth view
+## Next up
+
+- [ ] JUnit tests
+- [ ] Benchmark to see how many orders per second it can handle
+- [ ] Show the full depth of the book, not just the best prices
